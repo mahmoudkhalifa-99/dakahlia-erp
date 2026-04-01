@@ -1,0 +1,215 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // =========================
+    // Helper Functions
+    // =========================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function userDoc() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function userData() {
+      return userDoc().data;
+    }
+
+    function userExists() {
+      return exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+             (
+               (userExists() && userData().get('role', 'user') == 'admin') ||
+               (request.auth.token.get('email', '') == "sadat.planning.officer@dakahlia.net" && request.auth.token.get('email_verified', false) == true)
+             );
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isDataOwner() {
+      return isAuthenticated() && (
+        (resource != null && resource.data.get('authUid', '') == request.auth.uid) ||
+        (request.resource != null && request.resource.data.get('authUid', '') == request.auth.uid)
+      );
+    }
+
+    function canAccessWarehouse(warehouseId) {
+      return isAdmin() ||
+        (
+          userExists() &&
+          userData().get('allowedWarehouses', []) is list &&
+          userData().allowedWarehouses.hasAny([warehouseId])
+        );
+    }
+
+    // =========================
+    // Validation Functions
+    // =========================
+
+    function isValidUser(data) {
+      // Extended to include all fields used in the app
+      let validRoles = [
+        'admin', 'system_supervisor', 'head_finished', 'head_raw', 'head_parts',
+        'supervisor_finished', 'supervisor_raw', 'supervisor_parts',
+        'storekeeper_finished', 'storekeeper_raw', 'storekeeper_parts', 'cashier',
+        'user', 'manager'
+      ];
+      return data.keys().hasAll([
+        'id', 'username', 'role', 'name'
+      ]) &&
+      data.id is string &&
+      data.username is string &&
+      data.name is string &&
+      data.name.size() < 100 &&
+      data.role in validRoles &&
+      (!('allowedWarehouses' in data) || data.allowedWarehouses is list);
+    }
+
+    function isValidProduct(data) {
+      // Extended to include all fields used in the app
+      let validWarehouses = ['damas', 'sadat', 'finished', 'raw', 'general', 'parts', 'catering'];
+      return data.keys().hasAll([
+        'id', 'name', 'warehouseId'
+      ]) &&
+      data.id is string &&
+      data.name is string &&
+      data.name.size() < 200 &&
+      data.warehouseId in validWarehouses &&
+      (!('stock' in data) || data.stock is number) &&
+      (!('price' in data) || data.price is number);
+    }
+
+    function isValidTransaction(data) {
+      // Extended to include all fields used in the app
+      // Note: date is string in the app (ISO 8601)
+      let validWarehouses = ['damas', 'sadat', 'finished', 'raw', 'general', 'parts', 'catering'];
+      return data.keys().hasAll([
+        'id', 'warehouseId', 'date'
+      ]) &&
+      data.id is string &&
+      data.warehouseId in validWarehouses &&
+      data.date is string;
+    }
+
+    // =========================
+    // Collection Rules
+    // =========================
+
+    match /config/{id} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+
+    match /users/{userId} {
+      // Allow listing for admins, and individual access for owners
+      allow list: if isAdmin();
+      allow get: if isOwner(userId) || isAdmin() || isDataOwner();
+
+      allow create: if isAuthenticated()
+        && isValidUser(request.resource.data)
+        && (isOwner(userId) || isAdmin() || !userExists() || isDataOwner());
+
+      allow update: if isAuthenticated()
+        && isValidUser(request.resource.data)
+        && (
+          isAdmin() ||
+          (
+            (isOwner(userId) || isDataOwner()) &&
+            request.resource.data.role == resource.data.role
+          )
+        );
+
+      allow delete: if isAdmin();
+    }
+
+    // =========================
+    // Products
+    // =========================
+
+    match /products/{productId} {
+
+      allow read: if isAuthenticated()
+        && canAccessWarehouse(resource.data.warehouseId);
+
+      allow create: if isAuthenticated()
+        && isValidProduct(request.resource.data)
+        && canAccessWarehouse(request.resource.data.warehouseId);
+
+      allow update: if isAuthenticated()
+        && isValidProduct(request.resource.data)
+        && canAccessWarehouse(resource.data.warehouseId)
+        && canAccessWarehouse(request.resource.data.warehouseId);
+
+      allow delete: if isAdmin() || (isAuthenticated() && canAccessWarehouse(resource.data.warehouseId));
+    }
+
+    // =========================
+    // Generic Transactions
+    // =========================
+
+    function allowTransactionRead() {
+      return isAuthenticated() &&
+             canAccessWarehouse(resource.data.warehouseId);
+    }
+
+    function allowTransactionWrite() {
+      return isAuthenticated() &&
+             isValidTransaction(request.resource.data) &&
+             canAccessWarehouse(request.resource.data.warehouseId);
+    }
+
+    function allowTransactionUpdate() {
+      return isAuthenticated() &&
+             isValidTransaction(request.resource.data) &&
+             canAccessWarehouse(resource.data.warehouseId) &&
+             canAccessWarehouse(request.resource.data.warehouseId);
+    }
+
+    // =========================
+    // Collections
+    // =========================
+
+    match /sales/{id} {
+      allow read: if allowTransactionRead();
+      allow create: if allowTransactionWrite();
+      allow update: if allowTransactionUpdate();
+      allow delete: if isAdmin();
+    }
+
+    match /purchases/{id} {
+      allow read: if allowTransactionRead();
+      allow create: if allowTransactionWrite();
+      allow update: if allowTransactionUpdate();
+      allow delete: if isAdmin();
+    }
+
+    match /movements/{id} {
+      allow read: if allowTransactionRead();
+      allow create: if allowTransactionWrite();
+      allow update: if allowTransactionUpdate();
+      allow delete: if isAdmin();
+    }
+
+    match /expenses/{id} {
+      allow read: if allowTransactionRead();
+      allow create: if allowTransactionWrite();
+      allow update: if allowTransactionUpdate();
+      allow delete: if isAdmin();
+    }
+
+    match /purchaseRequests/{id} {
+      allow read: if allowTransactionRead();
+      allow create: if allowTransactionWrite();
+      allow update: if allowTransactionUpdate();
+      allow delete: if isAdmin();
+    }
+  }
+}

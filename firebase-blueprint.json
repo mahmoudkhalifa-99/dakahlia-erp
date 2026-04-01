@@ -1,0 +1,135 @@
+{
+  "entities": {
+    "SystemUser": {
+      "title": "SystemUser",
+      "description": "A user of the system with specific roles and permissions.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "username": { "type": "string" },
+        "role": { "type": "string" },
+        "name": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "jobTitle": { "type": "string" },
+        "password": { "type": "string" },
+        "lastActive": { "type": "string" },
+        "allowedWarehouses": { "type": "array", "items": { "type": "string" } },
+        "selectedWarehouse": { "type": "string" }
+      },
+      "required": ["id", "username", "role", "name"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "An item in the inventory.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "barcode": { "type": "string" },
+        "jdeCode": { "type": "string" },
+        "price": { "type": "number" },
+        "cost": { "type": "number" },
+        "stock": { "type": "number" },
+        "category": { "type": "string" },
+        "warehouse": { "type": "string" },
+        "warehouseId": { "type": "string" }
+      },
+      "required": ["id", "name", "warehouseId"]
+    },
+    "Sale": {
+      "title": "Sale",
+      "description": "A sales transaction.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "date": { "type": "string" },
+        "total": { "type": "number" },
+        "warehouseId": { "type": "string" }
+      },
+      "required": ["id", "date", "total", "warehouseId"]
+    },
+    "Purchase": {
+      "title": "Purchase",
+      "description": "A purchase order.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "orderNumber": { "type": "string" },
+        "date": { "type": "string" },
+        "warehouseId": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "received", "cancelled"] }
+      },
+      "required": ["id", "orderNumber", "date", "warehouseId", "status"]
+    },
+    "StockMovement": {
+      "title": "StockMovement",
+      "description": "A movement of stock in or out of a warehouse.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "date": { "type": "string" },
+        "type": { "type": "string", "enum": ["in", "out", "adjustment", "transfer", "return"] },
+        "warehouseId": { "type": "string" }
+      },
+      "required": ["id", "date", "type", "warehouseId"]
+    },
+    "Expense": {
+      "title": "Expense",
+      "description": "An expense record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "date": { "type": "string" },
+        "amount": { "type": "number" },
+        "warehouseId": { "type": "string" }
+      },
+      "required": ["id", "date", "amount", "warehouseId"]
+    },
+    "PurchaseRequest": {
+      "title": "PurchaseRequest",
+      "description": "A request for a purchase.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "date": { "type": "string" },
+        "warehouseId": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] }
+      },
+      "required": ["id", "date", "warehouseId", "status"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "SystemUser",
+      "description": "User profiles and permissions."
+    },
+    "/products/{productId}": {
+      "schema": "Product",
+      "description": "Inventory products."
+    },
+    "/sales/{saleId}": {
+      "schema": "Sale",
+      "description": "Sales transactions."
+    },
+    "/purchases/{purchaseId}": {
+      "schema": "Purchase",
+      "description": "Purchase orders."
+    },
+    "/movements/{movementId}": {
+      "schema": "StockMovement",
+      "description": "Stock movements."
+    },
+    "/expenses/{expenseId}": {
+      "schema": "Expense",
+      "description": "Expense records."
+    },
+    "/purchaseRequests/{requestId}": {
+      "schema": "PurchaseRequest",
+      "description": "Purchase requests."
+    },
+    "/config/{configId}": {
+      "schema": { "type": "object" },
+      "description": "Global settings and UI layout."
+    }
+  }
+}
