@@ -30,7 +30,11 @@ export const WarehouseSelection: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#f4f7fa] flex items-center justify-center p-6 font-cairo relative" dir="rtl">
+    <div 
+      className="min-h-screen bg-[#f4f7fa] flex items-center justify-center p-6 font-cairo relative" 
+      dir="rtl"
+      style={{ zoom: zoomLevel } as any}
+    >
       {/* Floating Zoom Controls */}
       <div className="absolute top-8 right-8 flex items-center gap-1 bg-white/80 backdrop-blur-md px-2 py-1 rounded-xl border border-white shadow-lg z-50 no-print">
         <button 
