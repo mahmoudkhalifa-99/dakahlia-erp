@@ -8,7 +8,7 @@ import { SalesTransportReport } from '../components/SalesTransportReport';
 import { LoadingEfficiencyReport } from '../components/LoadingEfficiencyReport';
 import { UnloadingEfficiencyReport } from '../components/UnloadingEfficiencyReport';
 import { BestCustomersReport } from '../components/BestCustomersReport';
-import { ArrowRightLeft, ArrowRight, BarChartHorizontal, ChevronLeft } from 'lucide-react';
+import { ArrowRightLeft, ArrowRight, BarChartHorizontal, ChevronLeft, Lock } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { getIcon } from '../utils/icons';
 import { ButtonConfig } from '../types';
@@ -40,23 +40,33 @@ export const MonthlyReports: React.FC = () => {
        ? (btn.labelAr || t(btn.labelKey))
        : (btn.labelEn || t(btn.labelKey));
     
+    const perm = user?.role === 'admin' ? 'edit' : user?.permissions?.features?.[btn.id];
+    const isReadOnly = perm === 'available';
+
     return (
       <button 
           onClick={() => handleAction(btn.action)}
-          className={`${btn.color} text-white p-5 rounded-2xl shadow-xl hover:brightness-110 active:scale-95 transition-all flex flex-col items-center justify-center gap-3 w-full min-h-[140px] group border-4 border-white/20 font-cairo`}
+          className={`${btn.color} text-white p-5 rounded-2xl shadow-xl hover:brightness-110 active:scale-95 transition-all flex flex-col items-center justify-center gap-3 w-full min-h-[140px] group border-4 border-white/20 font-cairo relative overflow-hidden`}
       >
           <div className="bg-white/10 p-2.5 rounded-xl group-hover:scale-110 transition-transform shadow-inner shrink-0">
              <Icon size={28}/>
           </div>
           <span className="truncate w-full text-center text-base font-black leading-tight">{label}</span>
+          
+          {isReadOnly && (
+            <div className="absolute top-2 left-2 bg-white/20 backdrop-blur-md px-2 py-1 rounded-lg flex items-center gap-1 text-[10px] font-black">
+                <Lock size={10}/> عرض فقط
+            </div>
+          )}
       </button>
     );
   };
 
   const buttons = uiConfig.monthly_reports?.buttons.filter(b => {
       if (!b.isVisible) return false;
-      if (user?.permissions?.screens?.[b.id] === 'hidden') return false;
-      return true;
+      if (user?.role === 'admin') return true;
+      const perm = user?.permissions?.features?.[b.id];
+      return perm === 'available' || perm === 'edit';
   }) || [];
 
   const currentButton = uiConfig.monthly_reports?.buttons.find(b => b.action === `view:${activeView}`);

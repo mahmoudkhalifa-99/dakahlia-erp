@@ -6,7 +6,7 @@ import { GlassCard, GlassInput, GlassButton, ConfirmModal } from '../components/
 import { 
     CreditCard, Plus, Trash2, Search, Calendar, 
     ChevronLeft, DollarSign, Wallet, Activity,
-    Save, X, FileText, User, Tag, History as HistoryIcon
+    Save, X, FileText, User, Tag, History as HistoryIcon, Lock
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Expense } from '../types';
@@ -46,6 +46,9 @@ export const Expenses: React.FC = () => {
     const totalAmount = useMemo(() => 
         filteredExpenses.reduce((sum, e) => sum + e.amount, 0),
     [filteredExpenses]);
+
+    const canAdd = user?.role === 'admin' || user?.permissions?.features?.exp_add === 'edit' || user?.permissions?.features?.exp_add === 'available';
+    const canDelete = user?.role === 'admin' || user?.permissions?.features?.exp_delete === 'edit';
 
     const handleSave = (e: React.FormEvent) => {
         e.preventDefault();
@@ -125,12 +128,18 @@ export const Expenses: React.FC = () => {
                             <h3 className="font-black text-slate-800">أدوات التحكم</h3>
                             <Activity className="text-rose-500" size={20}/>
                         </div>
-                        <button 
-                            onClick={() => setShowAddForm(true)}
-                            className="w-full bg-emerald-600 text-white py-4 rounded-2xl font-black text-lg shadow-lg hover:bg-emerald-700 transition-all flex items-center justify-center gap-3 active:scale-95 mb-4"
-                        >
-                            <Plus size={24}/> {t('addExpense')}
-                        </button>
+                        {canAdd ? (
+                            <button 
+                                onClick={() => setShowAddForm(true)}
+                                className="w-full bg-emerald-600 text-white py-4 rounded-2xl font-black text-lg shadow-lg hover:bg-emerald-700 transition-all flex items-center justify-center gap-3 active:scale-95 mb-4"
+                            >
+                                <Plus size={24}/> {t('addExpense')}
+                            </button>
+                        ) : (
+                            <div className="w-full bg-slate-100 text-slate-400 py-4 rounded-2xl font-black text-lg flex items-center justify-center gap-3 mb-4 cursor-not-allowed border-2 border-dashed border-slate-200">
+                                <Lock size={20}/> عرض فقط
+                            </div>
+                        )}
                         <div className="relative">
                             <input 
                                 className="w-full pr-10 pl-4 py-3 rounded-2xl border-2 border-slate-100 outline-none focus:border-rose-400 font-bold text-sm bg-slate-50 shadow-inner"
@@ -175,7 +184,9 @@ export const Expenses: React.FC = () => {
                                             <td className="p-4 text-rose-600 font-black text-lg" style={forceEnNumsStyle}>{exp.amount.toLocaleString()}</td>
                                             <td className="p-4 text-[10px] text-slate-300 font-bold">{exp.user}</td>
                                             <td className="p-4">
-                                                <button onClick={() => setDeleteId(exp.id)} className="text-slate-300 hover:text-rose-600 transition-colors p-2"><Trash2 size={18}/></button>
+                                                {canDelete && (
+                                                    <button onClick={() => setDeleteId(exp.id)} className="text-slate-300 hover:text-rose-600 transition-colors p-2"><Trash2 size={18}/></button>
+                                                )}
                                             </td>
                                         </tr>
                                     ))}

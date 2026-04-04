@@ -94,7 +94,9 @@ export const FinishedWarehouse: React.FC = () => {
       'settlements': 'تسويات العجز والزيادة',
       'unfinished': 'منتج غير تام / تحت التشغيل',
       'daily_sales': 'سجل المبيعات اليومية',
-      'stocktaking': 'جرد البداية (رصيد افتتاحي)'
+      'stocktaking': 'جرد البداية (رصيد افتتاحي)',
+      'import_feed': 'استيراد أصناف الأعلاف',
+      'import_biotech': 'استيراد أصناف البيوتولوجي'
   };
 
   const currentTitle = viewTitles[activeView] || t('finishedWarehouse');
@@ -126,6 +128,8 @@ export const FinishedWarehouse: React.FC = () => {
       {activeView !== 'menu' && (
         <div className="min-h-[600px] animate-fade-in">
             {activeView === 'balances' && <div className="p-8 bg-white rounded-[3rem] shadow-premium border border-slate-100"><DetailedFinishedTable /></div>}
+            {activeView === 'import_feed' && <div className="p-8 bg-white rounded-[3rem] shadow-premium border border-slate-100"><DetailedFinishedTable filterCategory="أعلاف" autoOpenImport={true} /></div>}
+            {activeView === 'import_biotech' && <div className="p-8 bg-white rounded-[3rem] shadow-premium border border-slate-100"><DetailedFinishedTable filterCategory="بيوتولوجى" autoOpenImport={true} /></div>}
             {activeView === 'period_report' && <div className="p-8 bg-white rounded-[3rem] shadow-premium border border-slate-100"><PeriodFinishedReport /></div>}
             {activeView === 'production_receipt' && <StockEntryForm warehouse="finished" mode="in" label="استلام انتاج" onSuccess={() => {}} />}
             {activeView === 'returns' && <StockEntryForm warehouse="finished" mode="return" label="المرتجعات" onSuccess={() => {}} />}

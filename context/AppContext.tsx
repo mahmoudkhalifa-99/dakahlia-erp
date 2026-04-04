@@ -173,9 +173,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     // Sync to cloud
     dbService.saveUser(updatedUser);
     
+    // Sync to cloud in background to speed up entry
+    syncAllData();
+    
     // Refresh data for new warehouse
     refreshProducts();
-    await syncAllData();
   };
 
   const logout = () => {
@@ -241,6 +243,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           } else {
               addNotification('فشلت المزامنة: يرجى التحقق من القواعد السحابية', 'error');
           }
+      } catch (err) {
+          console.error("Sync All Data Error:", err);
+          addNotification('حدث خطأ أثناء المزامنة: ' + (err instanceof Error ? err.message : String(err)), 'error');
       } finally {
           isSyncing.current = false;
       }

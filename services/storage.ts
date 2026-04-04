@@ -1,5 +1,6 @@
 
 import { Product, Sale, Purchase, StockMovement, AppSettings, SystemUser, UiConfig, PurchaseRequest, SequenceConfig, Role, Expense, ButtonConfig, ScreenConfig } from '../types';
+import { getDefaultPermissions } from '../src/utils/permissions';
 import { db as firestore, auth } from '../firebase';
 import { doc, setDoc, getDoc, deleteDoc, collection, getDocs, query, where, limit, getDocsFromCache, getDocsFromServer, getDocFromServer } from 'firebase/firestore';
 import { handleFirestoreError, OperationType } from '../src/utils/firestoreError';
@@ -84,7 +85,9 @@ const DEFAULT_UI_CONFIG: UiConfig = {
       { id: 'fin_stocktaking', labelKey: 'جرد (رصيد افتتاحي)', labelAr: 'جرد (رصيد افتتاحي)', icon: 'ClipboardCheck', color: 'bg-violet-600', action: 'view:stocktaking', isVisible: true },
       { id: 'fin_return', labelKey: 'المرتجعات', labelAr: 'المرتجعات', icon: 'Undo2', color: 'bg-rose-600', action: 'view:returns', isVisible: true },
       { id: 'fin_unfinished', labelKey: 'منتج غير تام', labelAr: 'منتج غير تام', icon: 'RefreshCw', color: 'bg-amber-600', action: 'view:unfinished', isVisible: true },
-      { id: 'fin_adj', labelKey: 'التسويات', labelAr: 'التسويات', icon: 'Scale', color: 'bg-pink-600', action: 'view:settlements', isVisible: true }
+      { id: 'fin_adj', labelKey: 'التسويات', labelAr: 'التسويات', icon: 'Scale', color: 'bg-pink-600', action: 'view:settlements', isVisible: true },
+      { id: 'fin_import_feed', labelKey: 'استيراد أصناف الأعلاف', labelAr: 'استيراد أصناف الأعلاف', icon: 'FileUp', color: 'bg-emerald-600', action: 'view:import_feed', isVisible: true },
+      { id: 'fin_import_biotech', labelKey: 'استيراد أصناف البيوتولوجي', labelAr: 'استيراد أصناف البيوتولوجي', icon: 'FileUp', color: 'bg-teal-600', action: 'view:import_biotech', isVisible: true }
     ] 
   },
   raw: { 
@@ -239,6 +242,8 @@ const getStorageKey = (key: string) => {
 export const dbService = {
   setActiveWarehouse: (id: string | null) => {
     activeWarehouseId = id;
+    if (id) localStorage.setItem('glasspos_activeWarehouseId', id);
+    else localStorage.removeItem('glasspos_activeWarehouseId');
   },
 
   getActiveWarehouse: () => activeWarehouseId,
@@ -250,13 +255,20 @@ export const dbService = {
       
       const savedUser = localStorage.getItem('glasspos_currentUser') || sessionStorage.getItem('glasspos_currentUser');
       if (savedUser && auth.currentUser) {
-        const currentUser: SystemUser = JSON.parse(savedUser);
+        let currentUser: SystemUser = JSON.parse(savedUser);
         const linkedUid = localStorage.getItem('glasspos_linked_uid');
         
+        // Normalize ID if it has the prefix
+        if (currentUser.id === 'u_' + auth.currentUser.uid || (currentUser.authUid === auth.currentUser.uid && currentUser.id !== auth.currentUser.uid)) {
+            currentUser = { ...currentUser, id: auth.currentUser.uid, authUid: auth.currentUser.uid };
+            localStorage.setItem('glasspos_currentUser', JSON.stringify(currentUser));
+        }
+
         if (linkedUid !== auth.currentUser.uid) {
           const userToSave = { 
             ...currentUser, 
             authUid: auth.currentUser.uid,
+            id: auth.currentUser.uid,
             lastActive: new Date().toISOString()
           };
           // Only attempt to save if we have a valid UID and it's not the same as before
@@ -395,14 +407,36 @@ export const dbService = {
   },
   bulkUpsertProducts: (ps: Product[]) => {
       const current = dbService.getProducts();
+      const activeWhId = localStorage.getItem('glasspos_activeWarehouseId');
       let added = 0; let updated = 0;
+      const changedProducts: Product[] = [];
+
       ps.forEach(newP => {
-          const idx = current.findIndex(p => p.id === newP.id);
-          if (idx >= 0) { current[idx] = { ...current[idx], ...newP }; updated++; }
-          else { current.push(newP); added++; }
+          // Ensure warehouseId is set from current context if missing
+          const pToSave = { 
+            ...newP, 
+            warehouseId: newP.warehouseId || (activeWhId && activeWhId !== 'all' ? activeWhId : undefined) 
+          };
+
+          const idx = current.findIndex(p => p.id === pToSave.id);
+          if (idx >= 0) { 
+            current[idx] = { ...current[idx], ...pToSave }; 
+            updated++; 
+            changedProducts.push(current[idx]);
+          }
+          else { 
+            current.push(pToSave); 
+            added++; 
+            changedProducts.push(pToSave);
+          }
       });
+      
       localStorage.setItem(getStorageKey('glasspos_products'), JSON.stringify(current));
-      current.forEach(p => dbService.syncToCloud('products', p.id, p));
+      
+      // Sync only changed products to cloud in parallel
+      Promise.all(changedProducts.map(p => dbService.syncToCloud('products', p.id, p)))
+        .catch(err => console.error("Bulk sync failed:", err));
+
       return { addedCount: added, updatedCount: updated };
   },
   deleteProduct: (id: string) => {
@@ -415,7 +449,22 @@ export const dbService = {
       try {
           const saved = localStorage.getItem('glasspos_users');
           if (!saved) return [];
-          const users = JSON.parse(saved) as SystemUser[];
+          let users = JSON.parse(saved) as SystemUser[];
+          
+          // Normalize IDs to prevent duplicates and ensure they match authUid
+          let changed = false;
+          users = users.map(u => {
+              if (u.authUid && u.id === 'u_' + u.authUid) {
+                  changed = true;
+                  return { ...u, id: u.authUid };
+              }
+              return u;
+          });
+          
+          if (changed) {
+              localStorage.setItem('glasspos_users', JSON.stringify(users));
+          }
+
           // Deduplicate by ID to prevent React key warnings
           const unique = Array.from(new Map(users.map(u => [u.id, u])).values());
           return unique;
@@ -484,16 +533,17 @@ export const dbService = {
         const firebaseUser = userCredential.user;
 
         if (firebaseUser) {
+            const defaultPerms = getDefaultPermissions(role);
             const newUser: SystemUser = {
-                id: 'u_' + firebaseUser.uid,
+                id: firebaseUser.uid,
                 username: normalizedEmail,
                 password: 'firebase_auth_protected',
                 name: name,
                 role: role,
                 authUid: firebaseUser.uid,
-                permissions: { screens: {}, features: {}, actions: { canImport: false, canExport: false, canDelete: false, canEditSettings: false, canManageCloudLists: false } },
+                permissions: defaultPerms,
                 lastActive: new Date().toISOString(),
-                allowedWarehouses: []
+                allowedWarehouses: role === 'admin' ? ['damas', 'sadat'] : []
             };
             
             await setDoc(doc(firestore, 'users', firebaseUser.uid), sanitizeData(newUser));

@@ -16,6 +16,7 @@ import {
     BarChart3, List, Undo2, Palette, Image as ImageIcon, Move, Bold, Italic, RefreshCcw, Smartphone, Loader2
 } from 'lucide-react';
 import { getIcon, iconNames, getRoleLabel } from '../utils/icons';
+import { getDefaultPermissions } from '../src/utils/permissions';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import * as XLSX from 'xlsx';
@@ -81,6 +82,17 @@ const UserPermissionsModal: React.FC<{
         });
     };
 
+    const resetToDefaults = () => {
+        if (confirm('هل أنت متأكد من إعادة تعيين كافة الصلاحيات للقيم الافتراضية لهذا الدور الوظيفي؟')) {
+            const defaults = getDefaultPermissions(formData.role);
+            setFormData({
+                ...formData,
+                permissions: defaults,
+                allowedWarehouses: formData.role === 'admin' ? ['damas', 'sadat'] : formData.allowedWarehouses
+            });
+        }
+    };
+
     const TabButton = ({ id, label, icon: Icon }: any) => (
         <button 
             onClick={() => setActiveTab(id)}
@@ -104,7 +116,16 @@ const UserPermissionsModal: React.FC<{
                             <p className="text-[10px] text-slate-400 font-bold uppercase">التحكم في ظهور كافة أزرار ووظائف النظام</p>
                         </div>
                     </div>
-                    <button onClick={onClose} className="p-2 hover:bg-red-50 text-slate-400 hover:text-red-500 rounded-full transition-all"><X size={24}/></button>
+                    <div className="flex gap-2">
+                        <button 
+                            onClick={resetToDefaults}
+                            className="flex items-center gap-2 px-4 py-2 bg-amber-50 text-amber-600 rounded-xl font-black text-[10px] hover:bg-amber-600 hover:text-white transition-all border border-amber-200"
+                        >
+                            <RefreshCcw size={14} />
+                            إعادة تعيين للافتراضي
+                        </button>
+                        <button onClick={onClose} className="p-2 hover:bg-red-50 text-slate-400 hover:text-red-500 rounded-full transition-all"><X size={24}/></button>
+                    </div>
                 </div>
                 <div className="flex border-b bg-slate-50 shrink-0 overflow-x-auto">
                     <TabButton id="general" label="البيانات الأساسية" icon={Users} />
@@ -702,9 +723,18 @@ const CreateUserModal: React.FC<{ isOpen: boolean; onClose: () => void; onSucces
                     <div className="space-y-1">
                         <label className="text-xs font-black text-slate-500 mr-2">الصلاحية</label>
                         <select value={role} onChange={e => setRole(e.target.value)} className="w-full bg-slate-50 border-2 border-slate-100 rounded-2xl px-4 py-3 outline-none focus:border-blue-500 font-bold">
-                            <option value="user">مستخدم عادي</option>
-                            <option value="warehouse_manager">أمين مخزن</option>
-                            <option value="admin">مدير نظام</option>
+                            <option value="admin">1- مدير النظام</option>
+                            <option value="system_supervisor">2- مشرف النظام</option>
+                            <option value="head_finished">3- رئيس قسم مخزن المنتج التام</option>
+                            <option value="head_raw">4- رئيس قسم مخزن الخامات</option>
+                            <option value="head_parts">5- رئيس قسم مخزن قطع الغيار</option>
+                            <option value="supervisor_finished">6- مشرف المنتج التام</option>
+                            <option value="supervisor_raw">7- مشرف الخامات</option>
+                            <option value="supervisor_parts">8- مشرف قطع الغيار</option>
+                            <option value="storekeeper_finished">9- أمين مخزن المنتج التام</option>
+                            <option value="storekeeper_raw">10- أمين مخزن الخامات</option>
+                            <option value="storekeeper_parts">11- أمين مخزن قطع الغيار</option>
+                            <option value="cashier">مسؤول مبيعات / كاشير</option>
                         </select>
                     </div>
                     <button type="submit" disabled={isLoading} className="w-full bg-blue-600 text-white py-4 rounded-2xl font-black text-lg shadow-xl hover:bg-blue-700 transition-all flex items-center justify-center gap-3 active:scale-95 disabled:opacity-50 mt-4">

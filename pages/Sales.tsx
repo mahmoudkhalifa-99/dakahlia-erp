@@ -779,13 +779,26 @@ export const Sales: React.FC = () => {
         else setSearchParams({});
     };
 
+    const allowedButtons = useMemo(() => {
+        return uiConfig.sales.buttons.filter(btn => {
+            if (!btn.isVisible) return false;
+            if (user?.role === 'admin') return true;
+            
+            const level = user?.permissions?.features?.[btn.id];
+            return level === 'available' || level === 'edit';
+        });
+    }, [uiConfig.sales.buttons, user]);
+
     const ActionButton: React.FC<{ btn: ButtonConfig }> = ({ btn }) => {
         const Icon = getIcon(btn.icon);
         const label = settings.language === 'ar' ? (btn.labelAr || t(btn.labelKey)) : (btn.labelEn || t(btn.labelKey));
+        const isEdit = user?.role === 'admin' || user?.permissions?.features?.[btn.id] === 'edit';
+
         return (
-            <button onClick={() => handleAction(btn.action)} className={`${btn.color} text-white px-6 py-6 rounded-[2rem] shadow-2xl hover:brightness-110 active:scale-95 transition-all flex flex-col items-center justify-center gap-4 font-cairo font-black text-[18px] w-full min-h-[160px] group border-4 border-white/20`}>
+            <button onClick={() => handleAction(btn.action)} className={`${btn.color} text-white px-6 py-6 rounded-[2rem] shadow-2xl hover:brightness-110 active:scale-95 transition-all flex flex-col items-center justify-center gap-4 font-cairo font-black text-[18px] w-full min-h-[160px] group border-4 border-white/20 relative overflow-hidden`}>
                 <div className="bg-white/10 p-3 rounded-2xl group-hover:scale-110 transition-transform shrink-0"><Icon size={32} /></div>
                 <span className="truncate w-full text-center leading-tight">{label}</span>
+                {!isEdit && <span className="absolute bottom-2 left-0 right-0 text-[9px] bg-black/20 mx-10 py-1 rounded-full">عرض فقط</span>}
             </button>
         );
     };
@@ -814,7 +827,7 @@ export const Sales: React.FC = () => {
 
             {viewMode === 'menu' && (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 pt-4" dir="rtl">
-                    {uiConfig.sales.buttons.filter(b => b.isVisible && user?.permissions?.screens?.[b.id] !== 'hidden').map(btn => (
+                    {allowedButtons.map(btn => (
                         <ActionButton key={btn.id} btn={btn} />
                     ))}
                 </div>

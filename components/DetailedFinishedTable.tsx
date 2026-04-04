@@ -66,7 +66,7 @@ const evaluateExcelFormula = (formula: string, rowContext: Record<string, number
     } catch (e) { return 0; }
 };
 
-export const DetailedFinishedTable: React.FC<{ filterCategory?: string }> = ({ filterCategory: initialFilter }) => {
+export const DetailedFinishedTable: React.FC<{ filterCategory?: string, autoOpenImport?: boolean }> = ({ filterCategory: initialFilter, autoOpenImport }) => {
   const { products, refreshProducts, user, t, deleteProduct, addNotification } = useApp();
   const navigate = useNavigate();
   const [searchTerm, setSearchTerm] = useState('');
@@ -78,6 +78,12 @@ export const DetailedFinishedTable: React.FC<{ filterCategory?: string }> = ({ f
   const [linkingModalItem, setLinkingModalItem] = useState<any | null>(null);
   const tableRef = useRef<HTMLTableElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (autoOpenImport && fileInputRef.current) {
+      fileInputRef.current.click();
+    }
+  }, [autoOpenImport]);
 
   const [dateFilter, setDateFilter] = useState({
     start: new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().split('T')[0],

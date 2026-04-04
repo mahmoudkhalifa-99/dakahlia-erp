@@ -17,7 +17,7 @@ import { MonthlyReports } from './pages/MonthlyReports';
 import { Expenses } from './pages/Expenses';
 import { Login } from './pages/Login';
 import { WarehouseSelection } from './pages/WarehouseSelection';
-import { LogOut, Menu, X, Info, ShieldCheck, Box, User as UserIcon, MapPin } from 'lucide-react';
+import { LogOut, Menu, X, Info, ShieldCheck, Box, User as UserIcon, MapPin, ArrowRightLeft } from 'lucide-react';
 import { getIcon } from './utils/icons';
 import { AiAssistant } from './components/AiAssistant';
 import { ToastContainer } from './components/NeumorphicUI';
@@ -35,10 +35,13 @@ const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   }, [settings.globalAppTitle]);
 
   useEffect(() => {
-    if (user && !user.selectedWarehouse && location.pathname !== '/warehouse-selection') {
-      navigate('/warehouse-selection', { replace: true });
+    if (user && location.pathname !== '/warehouse-selection') {
+      const isAllowed = user.role === 'admin' || (user.allowedWarehouses && user.selectedWarehouse && user.allowedWarehouses.includes(user.selectedWarehouse));
+      if (!user.selectedWarehouse || !isAllowed) {
+        navigate('/warehouse-selection', { replace: true });
+      }
     }
-  }, [user, user?.selectedWarehouse, location.pathname, navigate]);
+  }, [user, user?.selectedWarehouse, user?.allowedWarehouses, user?.role, location.pathname, navigate]);
 
   if (!user && location.pathname !== '/login') {
     return <Navigate to="/login" replace />;
@@ -93,6 +96,16 @@ const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
               <div className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></div>
               <span className="text-[10px] font-black text-slate-500 uppercase tracking-tighter">{user.role.toUpperCase()}</span>
             </div>
+
+            {/* Change Warehouse Button */}
+            <button 
+              onClick={() => navigate('/warehouse-selection')}
+              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-50 text-blue-600 hover:bg-blue-100 transition-all font-black text-xs border border-blue-100 shadow-sm active:scale-95 group"
+              title="تغيير المستودع"
+            >
+              <ArrowRightLeft size={16} className="group-hover:rotate-180 transition-transform duration-500" />
+              <span>تغيير المستودع</span>
+            </button>
 
             {/* Logout Button */}
             <button 

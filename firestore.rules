@@ -63,11 +63,12 @@ service cloud.firestore {
         'user', 'manager'
       ];
       return data.keys().hasAll([
-        'id', 'username', 'role', 'name'
+        'id', 'username', 'role', 'name', 'authUid'
       ]) &&
       data.id is string &&
       data.username is string &&
       data.name is string &&
+      data.authUid is string &&
       data.name.size() < 100 &&
       data.role in validRoles &&
       (!('allowedWarehouses' in data) || data.allowedWarehouses is list);
@@ -111,18 +112,19 @@ service cloud.firestore {
     match /users/{userId} {
       // Allow listing for admins, and individual access for owners
       allow list: if isAdmin();
-      allow get: if isOwner(userId) || isAdmin() || isDataOwner();
+      allow get: if isOwner(userId) || isAdmin();
 
       allow create: if isAuthenticated()
         && isValidUser(request.resource.data)
-        && (isOwner(userId) || isAdmin() || !userExists() || isDataOwner());
+        && (isAdmin() || (isOwner(userId) && request.resource.data.id == userId));
 
       allow update: if isAuthenticated()
         && isValidUser(request.resource.data)
         && (
           isAdmin() ||
           (
-            (isOwner(userId) || isDataOwner()) &&
+            isOwner(userId) &&
+            request.resource.data.id == userId &&
             request.resource.data.role == resource.data.role
           )
         );

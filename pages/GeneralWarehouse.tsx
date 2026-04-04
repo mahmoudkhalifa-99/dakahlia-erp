@@ -44,9 +44,8 @@ export const GeneralWarehouse: React.FC = () => {
       return uiConfig.parts_warehouse.buttons.filter(btn => {
           if (!btn.isVisible) return false;
           if (user?.role === 'admin') return true;
-          // في حال كان المستخدم مخصص بصلاحية feature معينة
-          const featureKey = btn.action.split(':')[1];
-          const level = user?.permissions?.features?.[featureKey];
+          
+          const level = user?.permissions?.features?.[btn.id];
           return level === 'available' || level === 'edit';
       });
   }, [uiConfig.parts_warehouse.buttons, user]);
@@ -56,7 +55,9 @@ export const GeneralWarehouse: React.FC = () => {
       return uiConfig.catering_warehouse.buttons.filter(btn => {
           if (!btn.isVisible) return false;
           if (user?.role === 'admin') return true;
-          return true; // حالياً لا توجد قيود features مفصلة للاعاشة في كائن المستخدم المقدم
+          
+          const level = user?.permissions?.features?.[btn.id];
+          return level === 'available' || level === 'edit';
       });
   }, [uiConfig.catering_warehouse.buttons, user]);
 
@@ -86,15 +87,24 @@ export const GeneralWarehouse: React.FC = () => {
   const SelectionCard: React.FC<{ btn: ButtonConfig }> = ({ btn }) => {
     const Icon = getIcon(btn.icon);
     const label = settings.language === 'ar' ? (btn.labelAr || t(btn.labelKey)) : (btn.labelEn || t(btn.labelKey));
+    const perm = user?.role === 'admin' ? 'edit' : user?.permissions?.features?.[btn.id];
+    const isReadOnly = perm === 'available';
+
     return (
       <GlassCard 
-          className="cursor-pointer hover:scale-[1.02] transition-all duration-300 flex flex-col items-center justify-center p-6 gap-5 border border-white/20 group min-h-[180px] shadow-lg bg-white rounded-3xl"
+          className="cursor-pointer hover:scale-[1.02] transition-all duration-300 flex flex-col items-center justify-center p-6 gap-5 border border-white/20 group min-h-[180px] shadow-lg bg-white rounded-3xl relative overflow-hidden"
           onClick={() => handleAction(btn.action)}
       >
           <div className={`w-16 h-16 rounded-2xl flex items-center justify-center text-white group-hover:rotate-6 transition-all shadow-xl ${btn.color}`}>
               <Icon size={32} />
           </div>
           <h3 className="text-lg font-black text-slate-800 font-cairo text-center leading-tight">{label}</h3>
+          
+          {isReadOnly && (
+            <div className="absolute top-2 left-2 bg-slate-100 text-slate-500 px-2 py-1 rounded-lg flex items-center gap-1 text-[10px] font-black border border-slate-200">
+                عرض فقط
+            </div>
+          )}
       </GlassCard>
     );
   };
@@ -102,15 +112,24 @@ export const GeneralWarehouse: React.FC = () => {
   const ActionBtn: React.FC<{ btn: ButtonConfig }> = ({ btn }) => {
     const Icon = getIcon(btn.icon);
     const label = settings.language === 'ar' ? (btn.labelAr || t(btn.labelKey)) : (btn.labelEn || t(btn.labelKey));
+    const perm = user?.role === 'admin' ? 'edit' : user?.permissions?.features?.[btn.id];
+    const isReadOnly = perm === 'available';
+
     return (
       <button 
           onClick={() => handleAction(btn.action)}
-          className={`${btn.color} text-white p-5 rounded-2xl shadow-xl hover:brightness-110 active:scale-95 transition-all flex flex-col items-center justify-center gap-3 w-full min-h-[140px] group border-4 border-white/20 font-cairo`}
+          className={`${btn.color} text-white p-5 rounded-2xl shadow-xl hover:brightness-110 active:scale-95 transition-all flex flex-col items-center justify-center gap-3 w-full min-h-[140px] group border-4 border-white/20 font-cairo relative overflow-hidden`}
       >
           <div className="bg-white/10 p-2.5 rounded-xl group-hover:scale-110 transition-transform shadow-inner shrink-0">
              <Icon size={28}/>
           </div>
           <span className="text-base font-black w-full text-center leading-tight">{label}</span>
+
+          {isReadOnly && (
+            <div className="absolute top-2 left-2 bg-white/20 backdrop-blur-md px-2 py-1 rounded-lg flex items-center gap-1 text-[10px] font-black">
+                عرض فقط
+            </div>
+          )}
       </button>
     );
   };
@@ -148,9 +167,12 @@ export const GeneralWarehouse: React.FC = () => {
       {activeSection === 'main' && (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-4 animate-fade-in px-4">
               {uiConfig.general.buttons.filter(b => b.isVisible).map(btn => {
-                  const permissionKey = btn.id.startsWith('gen_') ? btn.id.replace('gen_', 'g_') : btn.id;
-                  if (user?.role !== 'admin' && user?.permissions?.screens?.[permissionKey] === 'hidden') return null;
-                  return <SelectionCard key={btn.id} btn={btn} />;
+                  if (user?.role === 'admin') return <SelectionCard key={btn.id} btn={btn} />;
+                  const perm = user?.permissions?.features?.[btn.id];
+                  if (perm === 'available' || perm === 'edit') {
+                      return <SelectionCard key={btn.id} btn={btn} />;
+                  }
+                  return null;
               })}
           </div>
       )}

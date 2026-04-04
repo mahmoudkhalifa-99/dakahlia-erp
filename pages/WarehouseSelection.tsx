@@ -1,12 +1,12 @@
 import React from 'react';
 import { useApp } from '../context/AppContext';
-import { Warehouse, MapPin, ArrowRight } from 'lucide-react';
+import { Warehouse, MapPin, ArrowRight, LogOut } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { WAREHOUSES } from '../src/constants/warehouses';
 import { useNavigate } from 'react-router-dom';
 
 export const WarehouseSelection: React.FC = () => {
-  const { user, selectWarehouse } = useApp();
+  const { user, selectWarehouse, logout } = useApp();
   const navigate = useNavigate();
   const [loadingId, setLoadingId] = React.useState<string | null>(null);
 
@@ -30,7 +30,18 @@ export const WarehouseSelection: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#f4f7fa] flex items-center justify-center p-6 font-cairo" dir="rtl">
+    <div className="min-h-screen bg-[#f4f7fa] flex items-center justify-center p-6 font-cairo relative" dir="rtl">
+      {/* Logout Button in Selection Screen */}
+      <div className="absolute top-8 left-8">
+        <button 
+          onClick={() => logout()}
+          className="flex items-center gap-2 px-6 py-3 rounded-2xl bg-white text-rose-600 hover:bg-rose-50 transition-all font-black text-sm border border-slate-100 shadow-sm active:scale-95 group"
+        >
+          <LogOut size={20} className="group-hover:-translate-x-1 transition-transform" />
+          <span>تسجيل الخروج</span>
+        </button>
+      </div>
+
       <div className="max-w-4xl w-full">
         <div className="text-center mb-12">
           <motion.h1 
@@ -91,7 +102,14 @@ export const WarehouseSelection: React.FC = () => {
 
           {allowedWarehouses.length === 0 && (
             <div className="col-span-full bg-rose-50 border border-rose-100 p-8 rounded-3xl text-center">
-              <p className="text-rose-600 font-black">عذراً، ليس لديك صلاحية للوصول إلى أي مستودع حالياً. يرجى التواصل مع مسؤول النظام.</p>
+              <p className="text-rose-600 font-black mb-6">عذراً، ليس لديك صلاحية للوصول إلى أي مستودع حالياً. يرجى التواصل مع مسؤول النظام.</p>
+              <button 
+                onClick={() => logout()}
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-rose-600 text-white hover:bg-rose-700 transition-all font-black text-sm shadow-lg shadow-rose-200 active:scale-95"
+              >
+                <LogOut size={20} />
+                <span>العودة لتسجيل الدخول</span>
+              </button>
             </div>
           )}
         </div>
