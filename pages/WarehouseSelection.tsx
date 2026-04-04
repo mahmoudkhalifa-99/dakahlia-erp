@@ -1,12 +1,12 @@
 import React from 'react';
 import { useApp } from '../context/AppContext';
-import { Warehouse, MapPin, ArrowRight, LogOut } from 'lucide-react';
+import { Warehouse, MapPin, ArrowRight, LogOut, ZoomIn, ZoomOut, Maximize } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { WAREHOUSES } from '../src/constants/warehouses';
 import { useNavigate } from 'react-router-dom';
 
 export const WarehouseSelection: React.FC = () => {
-  const { user, selectWarehouse, logout } = useApp();
+  const { user, selectWarehouse, logout, zoomLevel, setZoomLevel } = useApp();
   const navigate = useNavigate();
   const [loadingId, setLoadingId] = React.useState<string | null>(null);
 
@@ -31,6 +31,35 @@ export const WarehouseSelection: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[#f4f7fa] flex items-center justify-center p-6 font-cairo relative" dir="rtl">
+      {/* Floating Zoom Controls */}
+      <div className="absolute top-8 right-8 flex items-center gap-1 bg-white/80 backdrop-blur-md px-2 py-1 rounded-xl border border-white shadow-lg z-50 no-print">
+        <button 
+          onClick={() => setZoomLevel(zoomLevel - 0.1)} 
+          className="p-1.5 hover:bg-slate-100 rounded-lg text-slate-500 transition-colors hover:text-blue-600" 
+          title="تصغير"
+        >
+          <ZoomOut size={16} />
+        </button>
+        <span className="text-[10px] font-black text-slate-400 w-10 text-center select-none">
+          {Math.round(zoomLevel * 100)}%
+        </span>
+        <button 
+          onClick={() => setZoomLevel(zoomLevel + 0.1)} 
+          className="p-1.5 hover:bg-slate-100 rounded-lg text-slate-500 transition-colors hover:text-blue-600" 
+          title="تكبير"
+        >
+          <ZoomIn size={16} />
+        </button>
+        <div className="w-px h-4 bg-slate-200 mx-1"></div>
+        <button 
+          onClick={() => setZoomLevel(1.0)} 
+          className="p-1.5 hover:bg-slate-100 rounded-lg text-slate-500 transition-colors hover:text-emerald-600" 
+          title="إعادة ضبط"
+        >
+          <Maximize size={16} />
+        </button>
+      </div>
+
       {/* Logout Button in Selection Screen */}
       <div className="absolute top-8 left-8">
         <button 

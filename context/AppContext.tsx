@@ -31,6 +31,8 @@ interface AppContextProps {
   syncAllData: () => Promise<void>;
   notifications: AppNotification[];
   isAuthRestricted: boolean;
+  zoomLevel: number;
+  setZoomLevel: (level: number) => void;
   addButton: (screenId: keyof UiConfig, btn: ButtonConfig) => void;
   updateButtonFull: (screenId: keyof UiConfig, index: number, btn: ButtonConfig) => void;
   removeButton: (screenId: keyof UiConfig, buttonId: string) => void;
@@ -57,6 +59,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [isAuthRestricted, setIsAuthRestricted] = useState(false);
+  const [zoomLevel, setZoomLevelState] = useState<number>(() => {
+    const saved = localStorage.getItem('glasspos_zoomLevel');
+    return saved ? parseFloat(saved) : 1.0;
+  });
   const isSyncing = React.useRef(false);
 
   useEffect(() => {
@@ -224,6 +230,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const removeNotification = (id: string) => setNotifications(prev => prev.filter(n => n.id !== id));
 
+  const setZoomLevel = (level: number) => {
+    const newLevel = Math.min(Math.max(0.5, level), 1.5);
+    setZoomLevelState(newLevel);
+    localStorage.setItem('glasspos_zoomLevel', newLevel.toString());
+  };
+
   const syncAllData = async () => {
       if (isSyncing.current) {
           console.log("Sync already in progress, skipping...");
@@ -307,6 +319,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       clearCart: () => setCart([]), user, login, createUserByAdmin, logout, selectWarehouse, settings, updateSettings,
       uiConfig, setUiConfig, saveUiConfig, isSidebarOpen, toggleSidebar: () => setIsSidebarOpen(!isSidebarOpen),
       t, notifications, isAuthRestricted, addNotification, removeNotification, syncAllData,
+      zoomLevel, setZoomLevel,
       addButton, updateButtonFull, removeButton, reorderButtons, addCustomReport
     }}>
       {children}

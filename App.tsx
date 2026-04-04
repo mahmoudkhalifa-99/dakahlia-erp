@@ -17,14 +17,14 @@ import { MonthlyReports } from './pages/MonthlyReports';
 import { Expenses } from './pages/Expenses';
 import { Login } from './pages/Login';
 import { WarehouseSelection } from './pages/WarehouseSelection';
-import { LogOut, Menu, X, Info, ShieldCheck, Box, User as UserIcon, MapPin, ArrowRightLeft } from 'lucide-react';
+import { LogOut, Menu, X, Info, ShieldCheck, Box, User as UserIcon, MapPin, ArrowRightLeft, ZoomIn, ZoomOut, Maximize } from 'lucide-react';
 import { getIcon } from './utils/icons';
 import { AiAssistant } from './components/AiAssistant';
 import { ToastContainer } from './components/NeumorphicUI';
 
 // Layout Wrapper
 const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { user, settings, notifications, removeNotification, logout } = useApp();
+  const { user, settings, notifications, removeNotification, logout, zoomLevel, setZoomLevel } = useApp();
   const location = useLocation();
   const navigate = useNavigate();
   
@@ -97,6 +97,35 @@ const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
               <span className="text-[10px] font-black text-slate-500 uppercase tracking-tighter">{user.role.toUpperCase()}</span>
             </div>
 
+            {/* Zoom Controls */}
+            <div className="flex items-center gap-1 bg-slate-50 px-2 py-1 rounded-xl border border-slate-100 no-print">
+              <button 
+                onClick={() => setZoomLevel(zoomLevel - 0.1)} 
+                className="p-1.5 hover:bg-white rounded-lg text-slate-500 transition-colors hover:text-blue-600 shadow-sm hover:shadow-md" 
+                title="تصغير حجم البرنامج"
+              >
+                <ZoomOut size={16} />
+              </button>
+              <span className="text-[10px] font-black text-slate-400 w-10 text-center select-none">
+                {Math.round(zoomLevel * 100)}%
+              </span>
+              <button 
+                onClick={() => setZoomLevel(zoomLevel + 0.1)} 
+                className="p-1.5 hover:bg-white rounded-lg text-slate-500 transition-colors hover:text-blue-600 shadow-sm hover:shadow-md" 
+                title="تكبير حجم البرنامج"
+              >
+                <ZoomIn size={16} />
+              </button>
+              <div className="w-px h-4 bg-slate-200 mx-1"></div>
+              <button 
+                onClick={() => setZoomLevel(1.0)} 
+                className="p-1.5 hover:bg-white rounded-lg text-slate-500 transition-colors hover:text-emerald-600 shadow-sm hover:shadow-md" 
+                title="إعادة الضبط (100%)"
+              >
+                <Maximize size={16} />
+              </button>
+            </div>
+
             {/* Change Warehouse Button */}
             <button 
               onClick={() => navigate('/warehouse-selection')}
@@ -120,7 +149,7 @@ const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
       )}
 
       {/* Main Content Area */}
-      <main className="flex-1 overflow-y-auto overflow-x-hidden relative z-10 pt-4">
+      <main className="flex-1 overflow-y-auto overflow-x-hidden relative z-10 pt-4 transition-all duration-300 ease-in-out">
         <div className="relative z-20 min-h-full">
            {children}
         </div>
@@ -176,12 +205,23 @@ const AppRoutes = () => {
 
 import { ErrorBoundary } from './src/components/ErrorBoundary';
 
+const ZoomWrapper: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { zoomLevel } = useApp();
+  return (
+    <div style={{ zoom: zoomLevel } as any} className="h-screen overflow-hidden bg-[#f4f7fa]">
+      {children}
+    </div>
+  );
+};
+
 const App: React.FC = () => {
   return (
     <ErrorBoundary>
       <AppProvider>
         <HashRouter>
-          <AppRoutes />
+          <ZoomWrapper>
+            <AppRoutes />
+          </ZoomWrapper>
         </HashRouter>
       </AppProvider>
     </ErrorBoundary>

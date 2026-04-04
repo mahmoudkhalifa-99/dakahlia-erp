@@ -3,11 +3,11 @@ import React, { useState, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import { useNavigate } from 'react-router-dom';
 import { GlassCard } from '../components/NeumorphicUI';
-import { Lock, User, Loader2, AlertCircle, CheckCircle2, ArrowRight } from 'lucide-react';
+import { Lock, User, Loader2, AlertCircle, CheckCircle2, ArrowRight, ZoomIn, ZoomOut, Maximize } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 export const Login: React.FC = () => {
-  const { login, t, user, isAuthRestricted } = useApp();
+  const { login, t, user, isAuthRestricted, zoomLevel, setZoomLevel } = useApp();
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -66,7 +66,36 @@ export const Login: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#f0f2f5] p-4 font-cairo" dir="rtl">
+    <div className="min-h-screen flex items-center justify-center bg-[#f0f2f5] p-4 font-cairo relative" dir="rtl">
+      {/* Floating Zoom Controls */}
+      <div className="absolute top-6 right-6 flex items-center gap-1 bg-white/80 backdrop-blur-md px-2 py-1 rounded-xl border border-white shadow-lg z-50 no-print">
+        <button 
+          onClick={() => setZoomLevel(zoomLevel - 0.1)} 
+          className="p-1.5 hover:bg-slate-100 rounded-lg text-slate-500 transition-colors hover:text-blue-600" 
+          title="تصغير"
+        >
+          <ZoomOut size={16} />
+        </button>
+        <span className="text-[10px] font-black text-slate-400 w-10 text-center select-none">
+          {Math.round(zoomLevel * 100)}%
+        </span>
+        <button 
+          onClick={() => setZoomLevel(zoomLevel + 0.1)} 
+          className="p-1.5 hover:bg-slate-100 rounded-lg text-slate-500 transition-colors hover:text-blue-600" 
+          title="تكبير"
+        >
+          <ZoomIn size={16} />
+        </button>
+        <div className="w-px h-4 bg-slate-200 mx-1"></div>
+        <button 
+          onClick={() => setZoomLevel(1.0)} 
+          className="p-1.5 hover:bg-slate-100 rounded-lg text-slate-500 transition-colors hover:text-emerald-600" 
+          title="إعادة ضبط"
+        >
+          <Maximize size={16} />
+        </button>
+      </div>
+
       <motion.div 
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
